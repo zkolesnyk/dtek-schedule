@@ -36,11 +36,14 @@ CATALOG_EVERY = 20 * 3600
 
 HOME_NUM_JS = """async ({city, street}) => {
     const token = document.querySelector('meta[name="csrf-token"]')?.content || ''
-    const body = new URLSearchParams({
-        method: 'getHomeNum',
-        'data[0][name]': 'city', 'data[0][value]': city,
-        'data[1][name]': 'street', 'data[1][value]': street,
-    })
+    // Київ (city = null): у формі лише вулиця
+    const body = city === null
+        ? new URLSearchParams({method: 'getHomeNum', 'data[0][name]': 'street', 'data[0][value]': street})
+        : new URLSearchParams({
+            method: 'getHomeNum',
+            'data[0][name]': 'city', 'data[0][value]': city,
+            'data[1][name]': 'street', 'data[1][value]': street,
+        })
     const r = await fetch('/ua/ajax', {
         method: 'POST', body,
         headers: {'X-CSRF-Token': token, 'X-Requested-With': 'XMLHttpRequest'},
@@ -179,7 +182,7 @@ def open_page(browser, url: str):
             print(f"{url}: спроба {attempt + 1}: заглушка Imperva")
             page.wait_for_timeout(5_000)
             continue
-        fact = page.evaluate("() => (window.DisconSchedule && window.DisconSchedule.fact) || null") or extract_fact(page.content())
+        fact = page.evaluate("() => ((typeof DisconSchedule !== 'undefined' ? DisconSchedule : window.DisconSchedule) || {}).fact || null") or extract_fact(page.content())
         if fact:
             return page, fact
     return page, None
@@ -199,7 +202,10 @@ def days_of(fact: dict) -> dict:
 
 def streets_of(page) -> dict:
     """{місто: [вулиці]} усього регіону — з обʼєкта сторінки або запитом getStreets"""
-    all_streets = page.evaluate("() => (window.DisconSchedule && window.DisconSchedule.streets) || {}") or {}
+    all_streets = page.evaluate("() => ((typeof DisconSchedule !== 'undefined' ? DisconSchedule : window.DisconSchedule) || {}).streets || {}") or {}
+    # Київ: лише список вулиць, без міст
+    if isinstance(all_streets, list):
+        return {"м. Київ": all_streets}
     if all_streets:
         return all_streets
     res = page.evaluate("""async () => {
@@ -255,7 +261,7 @@ def crawl(pages: dict, streets_by_region: dict, budget: float) -> None:
         page = pages.get(region)
         if not page:
             continue
-        res = page.evaluate(HOME_NUM_JS, {"city": city, "street": street})
+        res = page.evaluate(HOME_NUM_JS, {"city": None if region == "k" else city, "street": street})
         if not isinstance(res, dict) or res.get("error"):
             print("getHomeNum помилка:", city, street, str(res)[:120])
             break  # імовірно, Imperva — решту наступного разу
@@ -293,7 +299,7 @@ def main() -> int:
                 print(f"спроба {attempt + 1}: заглушка Imperva")
                 page.wait_for_timeout(5_000)
                 continue
-            fact = page.evaluate("() => (window.DisconSchedule && window.DisconSchedule.fact) || null") or extract_fact(page.content())
+            fact = page.evaluate("() => ((typeof DisconSchedule !== 'undefined' ? DisconSchedule : window.DisconSchedule) || {}).fact || null") or extract_fact(page.content())
             if fact:
                 break
         # Оголошення на сторінці (екстренні відключення, графіки не діють) — текст як є
