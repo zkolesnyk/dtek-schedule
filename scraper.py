@@ -251,6 +251,17 @@ def crawl(pages: dict, streets_by_region: dict, budget: float) -> None:
                 if now - seen > RECRAWL_DAYS * 86400:
                     todo.append((seen > 0, seen, rank, region, city, street))
     todo.sort(key=lambda t: (t[0], t[1], t[2]))
+    # Вулиці, які люди вже відкривали у «Світлі», — першими
+    wanted = set()
+    if os.environ.get("WANTED_URL"):
+        try:
+            with urllib.request.urlopen(os.environ["WANTED_URL"], timeout=15) as r:
+                wanted = {k for k in json.load(r) if isinstance(k, str)}
+        except Exception as e:  # noqa: BLE001 — без черги просто йдемо за порядком
+            print("черга бажаних недоступна:", e)
+    if wanted:
+        todo.sort(key=lambda t: f"{t[3]}|{t[4]}|{t[5]}" not in wanted)
+        print("довідник: бажаних вулиць", sum(f"{t[3]}|{t[4]}|{t[5]}" in wanted for t in todo))
     print("довідник: вулиць у черзі", len(todo))
     shards: dict = {}
     done = 0

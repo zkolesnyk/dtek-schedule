@@ -26,6 +26,7 @@ jobs:
       - run: python scraper.py
         env:
           STREETS: ${{ secrets.STREETS }}
+          WANTED_URL: https://svitlo.bebra.tech/api/catalog-wanted
       # Гілка data — лише останній знімок (один коміт), щоб історія не росла
       - name: publish
         run: |
