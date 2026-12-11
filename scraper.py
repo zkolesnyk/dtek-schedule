@@ -11,6 +11,7 @@ STREETS — JSON у секреті репозиторію: [{"key": "...", "city
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -24,6 +25,11 @@ from playwright.sync_api import sync_playwright
 
 KYIV = ZoneInfo("Europe/Kyiv")
 URL = "https://www.dtek-krem.com.ua/ua/shutdowns"
+# Київ (ДТЕК Київські електромережі): той самий формат сторінки, лише графіки й довідник
+KYIV_URL = "https://www.dtek-kem.com.ua/ua/shutdowns"
+# Скільки секунд на прохід довідника будинків за один запуск (по черзі вулиць, найстаріші — першими)
+CRAWL_SECONDS = int(os.environ.get("CRAWL_SECONDS") or 480)
+RECRAWL_DAYS = 7
 # Довідник будинків міста (вулиця → будинок → група) — раз на добу, бо це сотні запитів
 CATALOG_URL = "https://raw.githubusercontent.com/{repo}/data/catalog.json"
 CATALOG_EVERY = 20 * 3600
@@ -163,6 +169,117 @@ def halves_of(day: dict) -> dict:
     return dict(sorted(out.items()))
 
 
+def open_page(browser, url: str):
+    """Сторінка ДТЕК повз заглушку Imperva: (page, fact) або (page, None)"""
+    page = browser.new_page(locale="uk-UA")
+    for attempt in range(3):
+        page.goto(url, wait_until="load", timeout=60_000)
+        page.wait_for_timeout(4_000)
+        if blocked(page.content()):
+            print(f"{url}: спроба {attempt + 1}: заглушка Imperva")
+            page.wait_for_timeout(5_000)
+            continue
+        fact = page.evaluate("() => (window.DisconSchedule && window.DisconSchedule.fact) || null") or extract_fact(page.content())
+        if fact:
+            return page, fact
+    return page, None
+
+
+def days_of(fact: dict) -> dict:
+    days = {}
+    for ts, day in ((fact or {}).get("data") or {}).items():
+        try:
+            date = datetime.fromtimestamp(int(ts), KYIV).date().isoformat()
+        except (TypeError, ValueError):
+            continue
+        if isinstance(day, dict):
+            days[date] = halves_of(day)
+    return days
+
+
+def streets_of(page) -> dict:
+    """{місто: [вулиці]} усього регіону — з обʼєкта сторінки або запитом getStreets"""
+    all_streets = page.evaluate("() => (window.DisconSchedule && window.DisconSchedule.streets) || {}") or {}
+    if all_streets:
+        return all_streets
+    res = page.evaluate("""async () => {
+        const token = document.querySelector('meta[name="csrf-token"]')?.content || ''
+        const r = await fetch('/ua/ajax', {method: 'POST', body: new URLSearchParams({method: 'getStreets'}),
+            headers: {'X-CSRF-Token': token, 'X-Requested-With': 'XMLHttpRequest'}})
+        try { return await r.json() } catch (e) { return {} }
+    }""")
+    return res.get("streets") if isinstance(res, dict) and isinstance(res.get("streets"), dict) else {}
+
+
+def file_id(city: str) -> str:
+    return hashlib.sha1(city.encode("utf-8")).hexdigest()[:12]
+
+
+def load_json(path: str, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def save_json(path: str, data) -> None:
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def crawl(pages: dict, streets_by_region: dict, budget: float) -> None:
+    """Довідник будинків усіх регіонів потроху: out/houses/<регіон>/<id міста>.json = {вулиця: {будинок: група}}.
+    out/houses/state.json = {"регіон|місто|вулиця": час проходу}. Спершу ще не пройдені
+    (Київ, потім міста області від найбільших), далі — старші за тиждень"""
+    state = load_json("out/houses/state.json", {})
+    now = time.time()
+    todo = []
+    for rank, region in enumerate(["k", "kr"]):
+        cities = streets_by_region.get(region) or {}
+        for city in sorted(cities, key=lambda c: -len(cities[c])):
+            for street in cities[city]:
+                key = f"{region}|{city}|{street}"
+                seen = state.get(key, 0)
+                if now - seen > RECRAWL_DAYS * 86400:
+                    todo.append((seen > 0, seen, rank, region, city, street))
+    todo.sort(key=lambda t: (t[0], t[1], t[2]))
+    print("довідник: вулиць у черзі", len(todo))
+    shards: dict = {}
+    done = 0
+    started = time.time()
+    for _, _, _, region, city, street in todo:
+        if time.time() - started > budget:
+            break
+        page = pages.get(region)
+        if not page:
+            continue
+        res = page.evaluate(HOME_NUM_JS, {"city": city, "street": street})
+        if not isinstance(res, dict) or res.get("error"):
+            print("getHomeNum помилка:", city, street, str(res)[:120])
+            break  # імовірно, Imperva — решту наступного разу
+        houses = {}
+        for num, info in (res.get("data") or {}).items():
+            if not isinstance(info, dict):
+                continue
+            reasons = info.get("sub_type_reason") or []
+            m = re.match(r"GPV(\d+\.\d+)", str(reasons[0] if reasons else ""))
+            if m:
+                houses[num] = m.group(1)
+        path = f"out/houses/{region}/{file_id(city)}.json"
+        if path not in shards:
+            shards[path] = load_json(path, {})
+        shards[path][street] = houses
+        state[f"{region}|{city}|{street}"] = int(time.time())
+        done += 1
+        page.wait_for_timeout(150)
+    for path, data in shards.items():
+        save_json(path, data)
+    save_json("out/houses/state.json", state)
+    print("довідник: пройдено вулиць", done, "за", int(time.time() - started), "с")
+
+
 def main() -> int:
     streets = json.loads(os.environ.get("STREETS") or "[]")
     with sync_playwright() as p:
@@ -270,7 +387,28 @@ def main() -> int:
         empty = not catalog or any(not v for v in catalog.get("cities", {}).values())
         if cities and (empty or age > CATALOG_EVERY or sorted(catalog.get("cities", {})) != cities):
             catalog = {"version": 1, "built": int(time.time()), "cities": build_catalog(page, cities)}
+        # Київ: графіки груп і вулиці; довідник будинків обох регіонів — потроху
+        kpage, kfact = open_page(browser, KYIV_URL)
+        kyiv = {
+            "version": 1,
+            "region": "k",
+            "fetched_at": datetime.now(KYIV).isoformat(timespec="seconds"),
+            "dtek_updated": (kfact or {}).get("update"),
+            "days": days_of(kfact),
+        }
+        streets_by_region = {"kr": streets_of(page), "k": streets_of(kpage) if kfact else {}}
+        for region, cities in streets_by_region.items():
+            if cities:
+                save_json(f"out/streets-{region}.json", {c: {"file": file_id(c), "streets": s} for c, s in cities.items()})
+            print("вулиці", region, "міст", len(cities), "вулиць", sum(len(s) for s in cities.values()))
+        try:
+            crawl({"kr": page, "k": kpage if kfact else None}, streets_by_region, CRAWL_SECONDS)
+        except Exception as e:  # noqa: BLE001 — довідник не має зірвати графіки
+            print("довідник: збій", e)
         browser.close()
+
+    if kyiv["days"]:
+        save_json("out/kyiv.json", kyiv)
 
     out = {
         "version": 1,
