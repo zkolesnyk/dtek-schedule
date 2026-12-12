@@ -1,0 +1,512 @@
+{
+ "at": "2026-12-12T11:36:12.895676+00:00",
+ "regions": [
+  {
+   "id": "kyiv",
+   "name": "м. Київ",
+   "occupied": false,
+   "operators": [
+    "dtek-kem"
+   ]
+  },
+  {
+   "id": "crimea",
+   "name": "АР Крим",
+   "occupied": true,
+   "operators": [
+    "crimea"
+   ]
+  },
+  {
+   "id": "kyivska",
+   "name": "Київська",
+   "occupied": false,
+   "operators": [
+    "dtek-krem"
+   ]
+  },
+  {
+   "id": "vinnytska",
+   "name": "Вінницька",
+   "occupied": false,
+   "operators": [
+    "vinnytsia-oe"
+   ]
+  },
+  {
+   "id": "volynska",
+   "name": "Волинська",
+   "occupied": false,
+   "operators": [
+    "volyn-oe"
+   ]
+  },
+  {
+   "id": "dnipropetrovska",
+   "name": "Дніпропетровська",
+   "occupied": false,
+   "operators": [
+    "dtek-dnem",
+    "cek"
+   ]
+  },
+  {
+   "id": "donetska",
+   "name": "Донецька",
+   "occupied": false,
+   "operators": [
+    "dtek-dem"
+   ]
+  },
+  {
+   "id": "zhytomyrska",
+   "name": "Житомирська",
+   "occupied": false,
+   "operators": [
+    "zhytomyr-oe"
+   ]
+  },
+  {
+   "id": "zakarpatska",
+   "name": "Закарпатська",
+   "occupied": false,
+   "operators": [
+    "zakarpattia-oe"
+   ]
+  },
+  {
+   "id": "zaporizka",
+   "name": "Запорізька",
+   "occupied": false,
+   "operators": [
+    "zaporizhzhia-oe"
+   ]
+  },
+  {
+   "id": "ivano-frankivska",
+   "name": "Івано-Франківська",
+   "occupied": false,
+   "operators": [
+    "prykarpattia-oe"
+   ]
+  },
+  {
+   "id": "kirovohradska",
+   "name": "Кіровоградська",
+   "occupied": false,
+   "operators": [
+    "kirovohrad-oe"
+   ]
+  },
+  {
+   "id": "luhanska",
+   "name": "Луганська",
+   "occupied": false,
+   "operators": [
+    "luhansk-leo"
+   ]
+  },
+  {
+   "id": "lvivska",
+   "name": "Львівська",
+   "occupied": false,
+   "operators": [
+    "lviv-oe"
+   ]
+  },
+  {
+   "id": "mykolaivska",
+   "name": "Миколаївська",
+   "occupied": false,
+   "operators": [
+    "mykolaiv-oe"
+   ]
+  },
+  {
+   "id": "odeska",
+   "name": "Одеська",
+   "occupied": false,
+   "operators": [
+    "dtek-oem"
+   ]
+  },
+  {
+   "id": "poltavska",
+   "name": "Полтавська",
+   "occupied": false,
+   "operators": [
+    "poltava-oe"
+   ]
+  },
+  {
+   "id": "rivnenska",
+   "name": "Рівненська",
+   "occupied": false,
+   "operators": [
+    "rivne-oe"
+   ]
+  },
+  {
+   "id": "sumska",
+   "name": "Сумська",
+   "occupied": false,
+   "operators": [
+    "sumy-oe"
+   ]
+  },
+  {
+   "id": "ternopilska",
+   "name": "Тернопільська",
+   "occupied": false,
+   "operators": [
+    "ternopil-oe"
+   ]
+  },
+  {
+   "id": "kharkivska",
+   "name": "Харківська",
+   "occupied": false,
+   "operators": [
+    "kharkiv-oe"
+   ]
+  },
+  {
+   "id": "khersonska",
+   "name": "Херсонська",
+   "occupied": false,
+   "operators": [
+    "kherson-oe"
+   ]
+  },
+  {
+   "id": "khmelnytska",
+   "name": "Хмельницька",
+   "occupied": false,
+   "operators": [
+    "khmelnytskyi-oe"
+   ]
+  },
+  {
+   "id": "cherkaska",
+   "name": "Черкаська",
+   "occupied": false,
+   "operators": [
+    "cherkasy-oe"
+   ]
+  },
+  {
+   "id": "chernivetska",
+   "name": "Чернівецька",
+   "occupied": false,
+   "operators": [
+    "chernivtsi-oe"
+   ]
+  },
+  {
+   "id": "chernihivska",
+   "name": "Чернігівська",
+   "occupied": false,
+   "operators": [
+    "chernihiv-oe"
+   ]
+  },
+  {
+   "id": "sevastopol",
+   "name": "м. Севастополь",
+   "occupied": true,
+   "operators": [
+    "sevastopol"
+   ]
+  }
+ ],
+ "operators": {
+  "crimea": {
+   "name": "Автономна Республіка Крим",
+   "region": "crimea",
+   "ok": false,
+   "error": "Тимчасово окупована територія. Буде доступно після повернення додому 🇺🇦",
+   "source": null,
+   "groupLabel": "черга",
+   "days": []
+  },
+  "dtek-kem": {
+   "name": "ДТЕК Київські електромережі",
+   "region": "kyiv",
+   "ok": true,
+   "error": null,
+   "source": "YASNO 25/902",
+   "groupLabel": "група",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "dtek-krem": {
+   "name": "ДТЕК Київські регіональні електромережі",
+   "region": "kyivska",
+   "ok": true,
+   "error": null,
+   "source": "outage-data-ua kyiv-region",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "vinnytsia-oe": {
+   "name": "Вінницяобленерго",
+   "region": "vinnytska",
+   "ok": false,
+   "error": "Вінницяобленерго показує графік лише на своєму сайті disconnection.voe.com.ua, закритому від автоматичних запитів, тож бот не може його отримати. Перевірити свою чергу можна на сайті оператора.",
+   "source": null,
+   "groupLabel": "черга",
+   "days": []
+  },
+  "volyn-oe": {
+   "name": "Волиньобленерго",
+   "region": "volynska",
+   "ok": true,
+   "error": null,
+   "source": "Volyn",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "dtek-dnem": {
+   "name": "ДТЕК Дніпровські електромережі",
+   "region": "dnipropetrovska",
+   "ok": true,
+   "error": null,
+   "source": "YASNO 3/301",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "cek": {
+   "name": "Центральна енергетична компанія (ЦЕК)",
+   "region": "dnipropetrovska",
+   "ok": true,
+   "error": null,
+   "source": "YASNO 3/303",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "dtek-dem": {
+   "name": "ДТЕК Донецькі електромережі",
+   "region": "donetska",
+   "ok": false,
+   "error": "Оператор не публікує графіків погодинних відключень.",
+   "source": null,
+   "groupLabel": "черга",
+   "days": []
+  },
+  "zhytomyr-oe": {
+   "name": "Житомиробленерго",
+   "region": "zhytomyrska",
+   "ok": true,
+   "error": null,
+   "source": "Zhytomyr",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "zakarpattia-oe": {
+   "name": "Закарпаттяобленерго",
+   "region": "zakarpatska",
+   "ok": true,
+   "error": null,
+   "source": "Zakarpattia",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "zaporizhzhia-oe": {
+   "name": "Запоріжжяобленерго",
+   "region": "zaporizka",
+   "ok": false,
+   "error": "Zaporizhzhia: FetchError: GET https://www.zoe.com.ua/outage/: TimeoutError()",
+   "source": null,
+   "groupLabel": "черга",
+   "days": []
+  },
+  "prykarpattia-oe": {
+   "name": "Прикарпаттяобленерго",
+   "region": "ivano-frankivska",
+   "ok": true,
+   "error": null,
+   "source": "Prykarpattia",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "kirovohrad-oe": {
+   "name": "Кіровоградобленерго",
+   "region": "kirovohradska",
+   "ok": true,
+   "error": null,
+   "source": "Telegram SvitloKropyvnytskyiMisto",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "luhansk-leo": {
+   "name": "Луганське енергетичне об'єднання",
+   "region": "luhanska",
+   "ok": false,
+   "error": "Оператор не публікує графіків погодинних відключень.",
+   "source": null,
+   "groupLabel": "черга",
+   "days": []
+  },
+  "lviv-oe": {
+   "name": "Львівобленерго",
+   "region": "lvivska",
+   "ok": true,
+   "error": null,
+   "source": "Loe",
+   "groupLabel": "група",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "mykolaiv-oe": {
+   "name": "Миколаївобленерго",
+   "region": "mykolaivska",
+   "ok": true,
+   "error": null,
+   "source": "Mykolaiv",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "dtek-oem": {
+   "name": "ДТЕК Одеські електромережі",
+   "region": "odeska",
+   "ok": true,
+   "error": null,
+   "source": "DTEK OEM",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "poltava-oe": {
+   "name": "Полтаваобленерго",
+   "region": "poltavska",
+   "ok": false,
+   "error": "Poltava: FetchError: POST https://www.poe.pl.ua/customs/newgpv-info.php: TimeoutError()",
+   "source": null,
+   "groupLabel": "черга",
+   "days": []
+  },
+  "rivne-oe": {
+   "name": "Рівнеобленерго",
+   "region": "rivnenska",
+   "ok": true,
+   "error": null,
+   "source": "Rivne",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "sumy-oe": {
+   "name": "Сумиобленерго",
+   "region": "sumska",
+   "ok": true,
+   "error": null,
+   "source": "SumyNews",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "ternopil-oe": {
+   "name": "Тернопільобленерго",
+   "region": "ternopilska",
+   "ok": false,
+   "error": "немає джерела без адреси",
+   "source": null,
+   "groupLabel": "черга",
+   "days": []
+  },
+  "kharkiv-oe": {
+   "name": "Харківобленерго",
+   "region": "kharkivska",
+   "ok": true,
+   "error": null,
+   "source": "Telegram kharkivenergy",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "kherson-oe": {
+   "name": "Херсонобленерго",
+   "region": "khersonska",
+   "ok": false,
+   "error": "Херсонобленерго не публікує графіків відкрито — лише в особистому кабінеті.",
+   "source": null,
+   "groupLabel": "черга",
+   "days": []
+  },
+  "khmelnytskyi-oe": {
+   "name": "Хмельницькобленерго",
+   "region": "khmelnytska",
+   "ok": true,
+   "error": null,
+   "source": "Khmelnytskyi",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "cherkasy-oe": {
+   "name": "Черкасиобленерго",
+   "region": "cherkaska",
+   "ok": true,
+   "error": null,
+   "source": "Cherkasy",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "chernivtsi-oe": {
+   "name": "Чернівціобленерго",
+   "region": "chernivetska",
+   "ok": false,
+   "error": "Chernivtsi: FetchError: GET https://oblenergo.cv.ua/shutdowns/: HTTP 403",
+   "source": null,
+   "groupLabel": "група",
+   "days": []
+  },
+  "chernihiv-oe": {
+   "name": "Чернігівобленерго",
+   "region": "chernihivska",
+   "ok": true,
+   "error": null,
+   "source": "Chernihiv",
+   "groupLabel": "черга",
+   "days": [
+    "2026-12-12"
+   ]
+  },
+  "sevastopol": {
+   "name": "м. Севастополь",
+   "region": "sevastopol",
+   "ok": false,
+   "error": "Тимчасово окупована територія. Буде доступно після повернення додому 🇺🇦",
+   "source": null,
+   "groupLabel": "черга",
+   "days": []
+  }
+ }
+}

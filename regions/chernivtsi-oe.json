@@ -1,0 +1,1 @@
+{"id":"chernivtsi-oe","name":"Чернівціобленерго","region":"chernivetska","groups":["1","2","3","4","5","6","7","8","9","10","11","12"],"groupLabel":"група","note":null,"site":"https://oblenergo.cv.ua/shutdowns/","at":"2026-12-12T11:35:42.548433+00:00","ok":false,"error":"Chernivtsi: FetchError: GET https://oblenergo.cv.ua/shutdowns/: HTTP 403","source":null,"days":{}}
