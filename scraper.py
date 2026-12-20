@@ -21,6 +21,7 @@ import urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
 KYIV = ZoneInfo("Europe/Kyiv")
@@ -176,7 +177,12 @@ def open_page(browser, url: str):
     """Сторінка ДТЕК повз заглушку Imperva: (page, fact) або (page, None)"""
     page = browser.new_page(locale="uk-UA")
     for attempt in range(3):
-        page.goto(url, wait_until="load", timeout=60_000)
+        try:
+            page.goto(url, wait_until="load", timeout=60_000)
+        except PlaywrightError as e:
+            # Після заглушки повторне відкриття часом висить до таймауту — не падаємо, пробуємо ще
+            print(f"{url}: спроба {attempt + 1}: {str(e).splitlines()[0]}")
+            continue
         page.wait_for_timeout(4_000)
         if blocked(page.content()):
             print(f"{url}: спроба {attempt + 1}: заглушка Imperva")
@@ -301,30 +307,27 @@ def main() -> int:
     streets = json.loads(os.environ.get("STREETS") or "[]")
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        page = browser.new_page(locale="uk-UA")
-        fact = None
-        for attempt in range(3):
-            page.goto(URL, wait_until="load", timeout=60_000)
-            page.wait_for_timeout(4_000)
-            if blocked(page.content()):
-                print(f"спроба {attempt + 1}: заглушка Imperva")
-                page.wait_for_timeout(5_000)
-                continue
-            fact = page.evaluate("() => ((typeof DisconSchedule !== 'undefined' ? DisconSchedule : window.DisconSchedule) || {}).fact || null") or extract_fact(page.content())
-            if fact:
-                break
+        page, fact = open_page(browser, URL)
         # Оголошення на сторінці (екстренні відключення, графіки не діють) — текст як є
-        notice = page.evaluate(
+        try:
+            notice = page.evaluate(
             """() => {
                 const re = /екстрен|аварійн|графік[иів]* не (діють|застосов)|без застосування графік/i
                 const els = [...document.querySelectorAll('h1, h2, h3, p, div, span, strong')]
                 const hit = els.find(el => el.children.length < 3 && re.test(el.textContent || '') && (el.textContent || '').trim().length < 400)
                 return hit ? hit.textContent.replace(/\\s+/g, ' ').trim() : null
             }"""
-        )
-        title = page.title()
+            )
+            title = page.title()
+        except PlaywrightError as e:  # сторінка ще в навігації після таймауту
+            print("сторінка недоступна:", str(e).splitlines()[0])
+            notice, title = None, ""
+        krem_ok = bool(fact)
         if not fact:
-            html = page.content()
+            try:
+                html = page.content()
+            except PlaywrightError:
+                html = ""
             print("не отримав fact", title, len(html), "fact=" in html, notice)
             # Що є на сторінці навколо слова fact — щоб підлаштувати розбір
             i = html.find("fact")
@@ -343,7 +346,8 @@ def main() -> int:
         # Будинки вулиць: група й поточне відключення. Назви вулиці в ДТЕК бувають різні
         # («вул. Бабкіна», «вул. Бабкіна Олега»…) — беремо всі збіги з довідника сторінки
         addresses = {}
-        for s in streets:
+        # Без сторінки (заглушка) адреси не зібрати — schedule.json лишаємо попередній
+        for s in (streets if krem_ok else []):
             cands = page.evaluate(
                 """({city, street}) => {
                     const all = (window.DisconSchedule && window.DisconSchedule.streets) || {}
@@ -402,7 +406,7 @@ def main() -> int:
         cities = sorted({s["city"] for s in streets})
         age = time.time() - (catalog or {}).get("built", 0)
         empty = not catalog or any(not v for v in catalog.get("cities", {}).values())
-        if cities and (empty or age > CATALOG_EVERY or sorted(catalog.get("cities", {})) != cities):
+        if krem_ok and cities and (empty or age > CATALOG_EVERY or sorted(catalog.get("cities", {})) != cities):
             catalog = {"version": 1, "built": int(time.time()), "cities": build_catalog(page, cities)}
         # Київ: графіки груп і вулиці; довідник будинків обох регіонів — потроху
         kpage, kfact = open_page(browser, KYIV_URL)
@@ -413,13 +417,13 @@ def main() -> int:
             "dtek_updated": (kfact or {}).get("update"),
             "days": days_of(kfact),
         }
-        streets_by_region = {"kr": streets_of(page), "k": streets_of(kpage) if kfact else {}}
+        streets_by_region = {"kr": streets_of(page) if krem_ok else {}, "k": streets_of(kpage) if kfact else {}}
         for region, cities in streets_by_region.items():
             if cities:
                 save_json(f"out/streets-{region}.json", {c: {"file": file_id(c), "streets": s} for c, s in cities.items()})
             print("вулиці", region, "міст", len(cities), "вулиць", sum(len(s) for s in cities.values()))
         try:
-            crawl({"kr": page, "k": kpage if kfact else None}, streets_by_region, CRAWL_SECONDS)
+            crawl({"kr": page if krem_ok else None, "k": kpage if kfact else None}, streets_by_region, CRAWL_SECONDS)
         except Exception as e:  # noqa: BLE001 — довідник не має зірвати графіки
             print("довідник: збій", e)
         browser.close()
@@ -438,12 +442,17 @@ def main() -> int:
         "addresses": addresses,
     }
     os.makedirs("out", exist_ok=True)
-    with open("out/schedule.json", "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    if krem_ok:
+        with open("out/schedule.json", "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     if catalog:
         with open("out/catalog.json", "w", encoding="utf-8") as f:
             json.dump(catalog, f, ensure_ascii=False, separators=(",", ":"))
     print("днів:", list(days), "груп:", len(next(iter(days.values()), {})), "адрес:", {k: len(v["houses"]) for k, v in addresses.items()})
+    if not krem_ok:
+        # Запуск червоний, але Київ, довідник і решта областей усе одно публікуються
+        print("ДТЕК КРЕМ: графік не отримано (заглушка Imperva) — schedule.json лишився попереднім")
+        return 1
     return 0
 
 

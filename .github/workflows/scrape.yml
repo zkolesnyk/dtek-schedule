@@ -23,22 +23,27 @@ jobs:
         run: |
           git clone -q --depth 1 -b data "https://github.com/${{ github.repository }}.git" out || mkdir -p out
           rm -rf out/.git
-      - run: python scraper.py
+      - id: scraper
+        run: python scraper.py
         env:
           STREETS: ${{ secrets.STREETS }}
           WANTED_URL: https://svitlo.bebra.tech/api/catalog-wanted
       # Решта областей — бібліотекою ua_outages; збій тут не заважає ДТЕК
       - uses: actions/setup-python@v5
+        if: ${{ !cancelled() }}
         with:
           python-version: "3.13"
       - name: regions
+        if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 6
         run: |
           python -m venv /tmp/ua && /tmp/ua/bin/pip install -q "ukraine-energy-monitor @ git+https://github.com/fastiuk/ukraine-energy-monitor@81c647930f79e44a3b8f5a69a8f806f539a59214"
           /tmp/ua/bin/python regions.py
       # Гілка data — лише останній знімок (один коміт), щоб історія не росла
+      # І коли ДТЕК не відкрився (scraper червоний): Київ і області публікуються, schedule.json — попередній
       - name: publish
+        if: ${{ !cancelled() && steps.scraper.outcome != 'skipped' }}
         run: |
           cd out
           git init -q -b data
