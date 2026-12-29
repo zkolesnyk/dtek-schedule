@@ -38,7 +38,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: |
-          python -m venv /tmp/ua && /tmp/ua/bin/pip install -q "ukraine-energy-monitor @ git+https://github.com/fastiuk/ukraine-energy-monitor@81c647930f79e44a3b8f5a69a8f806f539a59214"
+          python -m venv /tmp/ua && /tmp/ua/bin/pip install -q "ukraine-energy-monitor @ git+https://github.com/fastiuk/ukraine-energy-monitor@c803a9af0cac23df2624895d3257cfc00f107dc4"
           /tmp/ua/bin/python regions.py
       # Гілка data — лише останній знімок (один коміт), щоб історія не росла
       # І коли ДТЕК не відкрився (scraper червоний): Київ і області публікуються, schedule.json — попередній
