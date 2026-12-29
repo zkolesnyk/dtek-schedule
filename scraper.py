@@ -173,6 +173,10 @@ def halves_of(day: dict) -> dict:
     return dict(sorted(out.items()))
 
 
+# Сторінки, що відкрились повністю, але без графіка: змінився формат — це вже наша поломка
+BROKEN: set[str] = set()
+
+
 def open_page(browser, url: str):
     """Сторінка ДТЕК повз заглушку Imperva: (page, fact) або (page, None)"""
     page = browser.new_page(locale="uk-UA")
@@ -190,7 +194,10 @@ def open_page(browser, url: str):
             continue
         fact = page.evaluate("() => ((typeof DisconSchedule !== 'undefined' ? DisconSchedule : window.DisconSchedule) || {}).fact || null") or extract_fact(page.content())
         if fact:
+            BROKEN.discard(url)
             return page, fact
+        if len(page.content()) > 20_000:
+            BROKEN.add(url)
     return page, None
 
 
@@ -449,9 +456,12 @@ def main() -> int:
         with open("out/catalog.json", "w", encoding="utf-8") as f:
             json.dump(catalog, f, ensure_ascii=False, separators=(",", ":"))
     print("днів:", list(days), "груп:", len(next(iter(days.values()), {})), "адрес:", {k: len(v["houses"]) for k, v in addresses.items()})
+    # Закритий сайт — не збій: лишається попередній графік, застосунок сам пише, на яку він годину.
+    # Червоний запуск (і лист від GitHub) — лише коли сторінка є, а графіка на ній не знайти
     if not krem_ok:
-        # Запуск червоний, але Київ, довідник і решта областей усе одно публікуються
-        print("ДТЕК КРЕМ: графік не отримано (заглушка Imperva) — schedule.json лишився попереднім")
+        print("::warning::ДТЕК КРЕМ: сайт не відкрився, schedule.json лишився попереднім")
+    if BROKEN:
+        print("::error::Сторінка ДТЕК відкрилась, але графіка не знайдено — перевірити формат:", ", ".join(sorted(BROKEN)))
         return 1
     return 0
 
